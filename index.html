@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>WeatherBoard - CRUD App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg:        #05080f;
+      --panel:     #0d1424;
+      --card:      #111827;
+      --border:    rgba(99,179,237,0.15);
+      --accent:    #38bdf8;
+      --accent2:   #818cf8;
+      --danger:    #f87171;
+      --success:   #34d399;
+      --warm:      #fb923c;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --radius:    18px;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 20% 10%, rgba(56,189,248,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(129,140,248,0.07) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    header {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 28px 48px;
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+    }
+    .logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    .logo span { color: var(--accent); }
+    .header-badge {
+      background: rgba(56,189,248,0.1);
+      border: 1px solid rgba(56,189,248,0.25);
+      color: var(--accent);
+      font-size: 0.72rem;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 100px;
+      letter-spacing: 0.05em;
+    }
+
+    main {
+      position: relative;
+      z-index: 1;
+      max-width: 1300px;
+      margin: 0 auto;
+      padding: 40px 32px 80px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 32px;
+      align-items: start;
+    }
+
+    .form-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      position: sticky;
+      top: 32px;
+      animation: slideIn 0.5s ease both;
+    }
+    @keyframes slideIn {
+      from { opacity:0; transform: translateY(20px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    .form-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .form-subtitle { font-size: 0.8rem; color: var(--muted); margin-bottom: 28px; }
+
+    .mode-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 100px;
+      margin-bottom: 20px;
+      transition: all 0.3s;
+    }
+    .mode-create { background: rgba(52,211,153,0.12); color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+    .mode-edit   { background: rgba(251,146,60,0.12);  color: var(--warm);    border: 1px solid rgba(251,146,60,0.25); }
+
+    label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 6px;
+      margin-top: 18px;
+    }
+    label:first-of-type { margin-top: 0; }
+
+    input, select, textarea {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.9rem;
+      padding: 11px 14px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,0.1);
+    }
+    select option { background: #1e293b; }
+    textarea { resize: vertical; min-height: 70px; }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+    .btn {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      padding: 12px 20px;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #0ea5e9);
+      color: #05080f;
+      width: 100%;
+      margin-top: 24px;
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(56,189,248,0.3); }
+    .btn-secondary {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 100%;
+      margin-top: 8px;
+    }
+    .btn-secondary:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+    .stats-bar {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .stat-chip {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 8px 18px;
+      font-size: 0.78rem;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .stat-chip .dot { width: 7px; height: 7px; border-radius: 50%; }
+
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .filter-bar input { flex: 1; min-width: 180px; padding: 9px 14px; }
+    .filter-bar select { width: 160px; }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+
+    .weather-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+      animation: cardIn 0.4s ease both;
+    }
+    @keyframes cardIn {
+      from { opacity:0; transform: scale(0.95); }
+      to   { opacity:1; transform: scale(1); }
+    }
+    .weather-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.5);
+      border-color: rgba(99,179,237,0.3);
+    }
+    .weather-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      opacity: 0.06;
+      transition: opacity 0.3s;
+    }
+    .weather-card:hover::before { opacity: 0.12; }
+
+    .card-sunny::before  { background: radial-gradient(circle at top right, #fbbf24, transparent 60%); }
+    .card-rainy::before  { background: radial-gradient(circle at top right, #38bdf8, transparent 60%); }
+    .card-cloudy::before { background: radial-gradient(circle at top right, #94a3b8, transparent 60%); }
+    .card-snowy::before  { background: radial-gradient(circle at top right, #bae6fd, transparent 60%); }
+    .card-stormy::before { background: radial-gradient(circle at top right, #818cf8, transparent 60%); }
+    .card-windy::before  { background: radial-gradient(circle at top right, #6ee7b7, transparent 60%); }
+    .card-foggy::before  { background: radial-gradient(circle at top right, #e2e8f0, transparent 60%); }
+
+    .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+    .city-name { font-family: 'Syne', sans-serif; font-size: 1.15rem; font-weight: 700; line-height: 1.2; }
+    .country-code { font-size: 0.72rem; color: var(--muted); margin-top: 2px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .condition-badge { font-size: 0.7rem; font-weight: 600; padding: 3px 10px; border-radius: 100px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-sunny  { background: rgba(251,191,36,0.15);  color: #fbbf24; }
+    .badge-rainy  { background: rgba(56,189,248,0.15);  color: #38bdf8; }
+    .badge-cloudy { background: rgba(148,163,184,0.15); color: #94a3b8; }
+    .badge-snowy  { background: rgba(186,230,253,0.15); color: #bae6fd; }
+    .badge-stormy { background: rgba(129,140,248,0.15); color: #818cf8; }
+    .badge-windy  { background: rgba(110,231,183,0.15); color: #6ee7b7; }
+    .badge-foggy  { background: rgba(226,232,240,0.12); color: #94a3b8; }
+
+    .temp-display { font-family: 'Syne', sans-serif; font-size: 2.8rem; font-weight: 800; line-height: 1; margin: 12px 0 8px; letter-spacing: -2px; }
+    .temp-unit { font-size: 1.2rem; font-weight: 400; color: var(--muted); vertical-align: super; }
+
+    .meta-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 16px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,0.06); }
+    .meta-item { text-align: center; }
+    .meta-label { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .meta-value { font-size: 0.85rem; font-weight: 500; margin-top: 2px; }
+
+    .notes-text { font-size: 0.78rem; color: var(--muted); margin-top: 12px; line-height: 1.5; font-style: italic; }
+    .card-timestamp { font-size: 0.65rem; color: rgba(100,116,139,0.6); margin-top: 14px; }
+
+    .card-actions { display: flex; gap: 8px; margin-top: 16px; }
+    .btn-edit, .btn-delete {
+      flex: 1;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 500;
+      border: 1px solid;
+      border-radius: 8px;
+      padding: 7px 10px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-edit   { background: rgba(56,189,248,0.08);  border-color: rgba(56,189,248,0.2);  color: var(--accent); }
+    .btn-delete { background: rgba(248,113,113,0.08); border-color: rgba(248,113,113,0.2); color: var(--danger); }
+    .btn-edit:hover   { background: rgba(56,189,248,0.18); }
+    .btn-delete:hover { background: rgba(248,113,113,0.18); }
+
+    .empty-state { grid-column: 1 / -1; text-align: center; padding: 80px 20px; color: var(--muted); }
+    .empty-icon { width: 72px; height: 72px; background: var(--panel); border: 1px solid var(--border); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 2rem; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.1rem; color: var(--text); margin-bottom: 8px; }
+    .empty-state p { font-size: 0.85rem; }
+
+    #toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 100px;
+      padding: 12px 24px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s;
+      opacity: 0;
+      z-index: 9999;
+      white-space: nowrap;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+    .toast-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    .section-title { font-family: 'Syne', sans-serif; font-size: 1.05rem; font-weight: 700; margin-bottom: 6px; }
+    .section-sub { font-size: 0.8rem; color: var(--muted); margin-bottom: 20px; }
+
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(5,8,15,0.8);
+      backdrop-filter: blur(6px);
+      z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: all; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px; max-width: 380px; width: 90%; transform: scale(0.9); transition: transform 0.25s; }
+    .modal-overlay.active .modal { transform: scale(1); }
+    .modal h3 { font-family:'Syne',sans-serif; font-size:1.1rem; margin-bottom: 10px; }
+    .modal p  { font-size: 0.85rem; color: var(--muted); margin-bottom: 24px; line-height: 1.6; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-actions button { flex: 1; }
+    .btn-danger { background: rgba(248,113,113,0.15); border: 1px solid rgba(248,113,113,0.3); color: var(--danger); border-radius: 10px; padding: 11px; font-family:'Syne',sans-serif; font-weight:600; font-size:0.85rem; cursor:pointer; transition: all 0.2s; }
+    .btn-danger:hover { background: rgba(248,113,113,0.25); }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      .form-panel { position: static; }
+      header { padding: 20px 24px; }
+    }
+    @media (max-width: 600px) {
+      main { padding: 20px 16px 60px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Weather<span>Board</span></div>
+  <span class="header-badge">CRUD v1.0</span>
+</header>
+
+<main>
+  <aside class="form-panel">
+    <div class="form-title">Weather Entry</div>
+    <div class="form-subtitle">Add or update a weather record</div>
+    <div class="mode-indicator mode-create" id="modeIndicator">+ Create Mode</div>
+    <input type="hidden" id="editId"/>
+
+    <label>City Name</label>
+    <input type="text" id="city" placeholder="e.g. Tokyo"/>
+
+    <label>Country Code</label>
+    <input type="text" id="country" placeholder="e.g. JP" maxlength="3"/>
+
+    <div class="row-2">
+      <div>
+        <label>Temperature (C)</label>
+        <input type="number" id="temp" placeholder="22"/>
+      </div>
+      <div>
+        <label>Condition</label>
+        <select id="condition">
+          <option value="">Select...</option>
+          <option value="sunny">Sunny</option>
+          <option value="cloudy">Cloudy</option>
+          <option value="rainy">Rainy</option>
+          <option value="snowy">Snowy</option>
+          <option value="stormy">Stormy</option>
+          <option value="windy">Windy</option>
+          <option value="foggy">Foggy</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row-2">
+      <div>
+        <label>Humidity (%)</label>
+        <input type="number" id="humidity" placeholder="65" min="0" max="100"/>
+      </div>
+      <div>
+        <label>Wind (km/h)</label>
+        <input type="number" id="wind" placeholder="15" min="0"/>
+      </div>
+    </div>
+
+    <label>Notes</label>
+    <textarea id="notes" placeholder="Optional notes about this record..."></textarea>
+
+    <button class="btn btn-primary" onclick="saveRecord()">Save Record</button>
+    <button class="btn btn-secondary" id="cancelBtn" onclick="cancelEdit()" style="display:none">Cancel Edit</button>
+  </aside>
+
+  <section>
+    <div class="stats-bar" id="statsBar"></div>
+    <div class="section-title">Weather Records</div>
+    <div class="section-sub">Manage all your saved weather entries</div>
+    <div class="filter-bar">
+      <input type="text" id="searchInput" placeholder="Search city..." oninput="renderCards()"/>
+      <select id="filterCondition" onchange="renderCards()">
+        <option value="">All Conditions</option>
+        <option value="sunny">Sunny</option>
+        <option value="cloudy">Cloudy</option>
+        <option value="rainy">Rainy</option>
+        <option value="snowy">Snowy</option>
+        <option value="stormy">Stormy</option>
+        <option value="windy">Windy</option>
+        <option value="foggy">Foggy</option>
+      </select>
+    </div>
+    <div class="cards-grid" id="cardsGrid"></div>
+  </section>
+</main>
+
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h3>Delete Record</h3>
+    <p>Are you sure you want to delete this weather entry? This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" onclick="closeModal()" style="margin:0">Cancel</button>
+      <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">
+  <span class="toast-dot" id="toastDot"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  let records = JSON.parse(localStorage.getItem('weatherRecords') || '[]');
+  let deleteTargetId = null;
+
+  function save() {
+    localStorage.setItem('weatherRecords', JSON.stringify(records));
+  }
+
+  function saveRecord() {
+    const city      = document.getElementById('city').value.trim();
+    const country   = document.getElementById('country').value.trim().toUpperCase();
+    const temp      = document.getElementById('temp').value.trim();
+    const condition = document.getElementById('condition').value;
+    const humidity  = document.getElementById('humidity').value.trim();
+    const wind      = document.getElementById('wind').value.trim();
+    const notes     = document.getElementById('notes').value.trim();
+    const editId    = document.getElementById('editId').value;
+
+    if (!city || !temp || !condition) {
+      showToast('City, Temperature and Condition are required.', '#f87171');
+      return;
+    }
+
+    if (editId) {
+      const idx = records.findIndex(r => r.id === editId);
+      if (idx !== -1) {
+        records[idx] = { ...records[idx], city, country, temp: parseFloat(temp), condition, humidity: humidity || '--', wind: wind || '--', notes, updatedAt: new Date().toISOString() };
+        showToast(city + ' record updated!', '#fb923c');
+      }
+      cancelEdit();
+    } else {
+      const record = {
+        id: Date.now().toString(),
+        city, country,
+        temp: parseFloat(temp),
+        condition,
+        humidity: humidity || '--',
+        wind: wind || '--',
+        notes,
+        createdAt: new Date().toISOString()
+      };
+      records.unshift(record);
+      showToast(city + ' added successfully!', '#34d399');
+      clearForm();
+    }
+    save();
+    renderCards();
+    renderStats();
+  }
+
+  function promptDelete(id) {
+    deleteTargetId = id;
+    document.getElementById('deleteModal').classList.add('active');
+    document.getElementById('confirmDeleteBtn').onclick = () => deleteRecord(id);
+  }
+
+  function deleteRecord(id) {
+    const rec = records.find(r => r.id === id);
+    records = records.filter(r => r.id !== id);
+    save();
+    renderCards();
+    renderStats();
+    closeModal();
+    showToast((rec ? rec.city : 'Record') + ' deleted.', '#f87171');
+  }
+
+  function editRecord(id) {
+    const rec = records.find(r => r.id === id);
+    if (!rec) return;
+    document.getElementById('city').value      = rec.city;
+    document.getElementById('country').value   = rec.country;
+    document.getElementById('temp').value      = rec.temp;
+    document.getElementById('condition').value = rec.condition;
+    document.getElementById('humidity').value  = rec.humidity !== '--' ? rec.humidity : '';
+    document.getElementById('wind').value      = rec.wind !== '--' ? rec.wind : '';
+    document.getElementById('notes').value     = rec.notes || '';
+    document.getElementById('editId').value    = rec.id;
+    document.getElementById('modeIndicator').className = 'mode-indicator mode-edit';
+    document.getElementById('modeIndicator').textContent = 'Edit Mode — ' + rec.city;
+    document.getElementById('cancelBtn').style.display = 'block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.getElementById('city').focus();
+  }
+
+  function cancelEdit() {
+    clearForm();
+    document.getElementById('editId').value = '';
+    document.getElementById('modeIndicator').className = 'mode-indicator mode-create';
+    document.getElementById('modeIndicator').textContent = '+ Create Mode';
+    document.getElementById('cancelBtn').style.display = 'none';
+  }
+
+  function clearForm() {
+    ['city','country','temp','humidity','wind','notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('condition').value = '';
+  }
+
+  function renderCards() {
+    const grid   = document.getElementById('cardsGrid');
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const filter = document.getElementById('filterCondition').value;
+
+    let filtered = records.filter(r => {
+      const matchCity = r.city.toLowerCase().includes(search);
+      const matchCond = filter ? r.condition === filter : true;
+      return matchCity && matchCond;
+    });
+
+    if (filtered.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/>
+            </svg>
+          </div>
+          <h3>No Records Found</h3>
+          <p>${records.length === 0 ? 'Add your first weather entry using the form.' : 'Try adjusting the search or filter.'}</p>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered.map(rec => {
+      const date = new Date(rec.updatedAt || rec.createdAt);
+      const dateStr = date.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric', hour:'2-digit', minute:'2-digit' });
+      const tempColor = rec.temp >= 35 ? '#f87171' : rec.temp >= 20 ? '#fbbf24' : rec.temp >= 10 ? '#34d399' : '#38bdf8';
+      return `
+        <div class="weather-card card-${rec.condition}" style="animation-delay:${Math.random()*0.2}s">
+          <div class="card-header">
+            <div>
+              <div class="city-name">${escHtml(rec.city)}</div>
+              <div class="country-code">${rec.country ? escHtml(rec.country) : 'N/A'}</div>
+            </div>
+            <span class="condition-badge badge-${rec.condition}">${rec.condition}</span>
+          </div>
+          <div class="temp-display" style="color:${tempColor}">
+            ${rec.temp}<span class="temp-unit">C</span>
+          </div>
+          <div class="meta-row">
+            <div class="meta-item">
+              <div class="meta-label">Humidity</div>
+              <div class="meta-value">${rec.humidity}${rec.humidity !== '--' ? '%' : ''}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Wind</div>
+              <div class="meta-value">${rec.wind}${rec.wind !== '--' ? ' km' : ''}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">Feels</div>
+              <div class="meta-value">${rec.temp - 2} C</div>
+            </div>
+          </div>
+          ${rec.notes ? `<div class="notes-text">"${escHtml(rec.notes)}"</div>` : ''}
+          <div class="card-timestamp">Last updated: ${dateStr}</div>
+          <div class="card-actions">
+            <button class="btn-edit" onclick="editRecord('${rec.id}')">Edit</button>
+            <button class="btn-delete" onclick="promptDelete('${rec.id}')">Delete</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderStats() {
+    const bar = document.getElementById('statsBar');
+    const total = records.length;
+    const conditions = [...new Set(records.map(r => r.condition))].length;
+    const avgTemp = total ? (records.reduce((s,r)=>s+r.temp,0)/total).toFixed(1) : '--';
+    const hottest = total ? records.reduce((a,b)=>a.temp>b.temp?a:b) : null;
+    bar.innerHTML = `
+      <div class="stat-chip"><span class="dot" style="background:#38bdf8"></span>${total} Record${total!==1?'s':''}</div>
+      <div class="stat-chip"><span class="dot" style="background:#818cf8"></span>${conditions} Condition${conditions!==1?'s':''}</div>
+      <div class="stat-chip"><span class="dot" style="background:#fbbf24"></span>Avg ${avgTemp} C</div>
+      ${hottest ? `<div class="stat-chip"><span class="dot" style="background:#f87171"></span>Hottest: ${escHtml(hottest.city)} ${hottest.temp}C</div>` : ''}
+    `;
+  }
+
+  function closeModal() {
+    document.getElementById('deleteModal').classList.remove('active');
+    deleteTargetId = null;
+  }
+  document.getElementById('deleteModal').addEventListener('click', e => {
+    if (e.target === document.getElementById('deleteModal')) closeModal();
+  });
+
+  function showToast(msg, color = '#34d399') {
+    const t = document.getElementById('toast');
+    document.getElementById('toastMsg').textContent = msg;
+    document.getElementById('toastDot').style.background = color;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function seedData() {
+    if (records.length > 0) return;
+    records = [
+      { id:'1', city:'Tokyo',    country:'JP', temp:28, condition:'sunny',  humidity:'72', wind:'12', notes:'Clear skies all morning.', createdAt: new Date().toISOString() },
+      { id:'2', city:'London',   country:'GB', temp:14, condition:'rainy',  humidity:'88', wind:'20', notes:'Typical British weather.', createdAt: new Date().toISOString() },
+      { id:'3', city:'Dubai',    country:'AE', temp:42, condition:'sunny',  humidity:'40', wind:'8',  notes:'Extreme heat advisory.',  createdAt: new Date().toISOString() },
+      { id:'4', city:'New York', country:'US', temp:22, condition:'cloudy', humidity:'60', wind:'18', notes:'Overcast, mild breeze.',   createdAt: new Date().toISOString() },
+    ];
+    save();
+  }
+
+  seedData();
+  renderStats();
+  renderCards();
+</script>
+</body>
+</html>
